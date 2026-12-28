@@ -8,6 +8,8 @@ ENV PATH="/code/.venv/bin:$PATH"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    gcc \
+    pkg-config \
     default-libmysqlclient-dev \
     && curl -sL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
