@@ -15,16 +15,27 @@ jobs:
       REDIS_PW: ${{ secrets.REDIS_PW }}
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
+          enable-cache: true
 
-      - name: Install CI
+      - name: Install dependencies
         run: |
           if [[ -z "$REDIS_HOST" || -z "$REDIS_PORT" || -z "$REDIS_PW" ]]; then
             echo "Error: One or more environment variables missing."
             exit 1
           fi
-          pip install "tox>=4.0"
-          tox
+          uv sync --locked
+
+      - name: Run tests & coverage
+        run: |
+          uv run python ./kfdb/manage.py makemigrations --check --dry-run
+          uv run python ./kfdb/manage.py collectstatic --noinput --clear
+          uv run coverage run ./kfdb/manage.py test kfdb/
+          uv run coverage report --show-missing --fail-under=100
+
+      - name: Run linters
+        run: uv run pre-commit run --all-files

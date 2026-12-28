@@ -4,43 +4,38 @@ LABEL maintainer="https://github.com/Jer-Pha"
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV PATH="/code/.venv/bin:$PATH"
 
-RUN apt-get update
-RUN apt-get install -y --no-install-recommends curl
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    default-libmysqlclient-dev \
+    && curl -sL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install Node v20
-# This should be run before apt-get install nodejs
-RUN curl -sL https://deb.nodesource.com/setup_20.x | bash -
-
-RUN apt-get install -y --no-install-recommends \
-    nodejs \
-    default-libmysqlclient-dev
-
-RUN mkdir -p /code
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 WORKDIR /code
 
-# Requirements are installed here to ensure they will be cached.
-COPY ./requirements /requirements
-
-RUN pip install --upgrade pip
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r /requirements/prod.txt
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r /requirements/dev.txt
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-install-project
 
 COPY . /code/
 
 # Build JS/static assets
 RUN --mount=type=cache,target=/root/.npm npm install
-
-RUN python ./kfdb/manage.py makemigrations
 RUN python ./kfdb/manage.py collectstatic --noinput --clear
 
 # Run the container unprivileged
-RUN addgroup www && useradd -g www www
-RUN chown -R www:www /code
+COPY ./entrypoint.sh /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh \
+    && addgroup www && useradd -g www www \
+    && chown -R www:www /code
+
 USER www
 
 EXPOSE 8000
 
-# Start the server
-CMD ["python", "./kfdb/manage.py", "runserver", "0.0.0.0:8000"]
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["gunicorn", "--chdir", "/code/kfdb", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "config.wsgi:application"]
