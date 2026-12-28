@@ -132,7 +132,7 @@ else:
             "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
         },
     }
-    if "test" not in argv:
+    if "test" not in argv and "collectstatic" not in argv:
         INSTALLED_APPS += [
             "debug_toolbar",
         ]
@@ -282,7 +282,7 @@ PATREON_RSS_FEED = getenv("PATREON_RSS_FEED", "").strip()
 YOUTUBE_API_KEY = getenv("YOUTUBE_API_KEY", "").strip()
 
 # Redis
-if DEBUG and "test" not in argv:
+if DEBUG and "test" not in argv and "collectstatic" not in argv:
     from decouple import config
 
     REDIS_HOST = config("REDIS_HOST", default="")
