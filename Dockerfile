@@ -30,10 +30,8 @@ RUN --mount=type=cache,target=/root/.npm npm install
 RUN python ./kfdb/manage.py collectstatic --noinput --clear
 
 # Run the container unprivileged
-COPY ./entrypoint.sh /entrypoint.sh
-RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh \
-    && addgroup www && useradd -g www www \
-    && chown -R www:www /code
+COPY --chmod=755 ./entrypoint.sh /entrypoint.sh
+RUN addgroup www && useradd -g www www
 
 USER www
 
