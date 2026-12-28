@@ -2,6 +2,9 @@
 .github/
 .gitignore
 .pre-commit-config.yaml
-pyproject.toml
+.venv/
+.env
+.coverage
+node_modules/
+**/__pycache__/
 README.md
-tox.ini
